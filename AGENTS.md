@@ -40,4 +40,5 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - The browser test's `devices` step checks every pattern on a folded Galaxy Fold, phone landscape, iPad, Nest Hub, 175% laptop, portrait monitor, super ultrawide and a 4K TV browser. Add a device there if you find one that breaks.
 
 ## Gotchas
+- To check the page in Safari's engine on Ubuntu: `apt-get install webkit2gtk-driver`, `pip install selenium`, then drive `/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser` through `WebKitWebDriver` under `xvfb-run`. Its frame clock is in whole milliseconds, like Safari's.
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.

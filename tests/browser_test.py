@@ -365,8 +365,20 @@ def guide(b):
         pg.wait_for_timeout(150)
         pg.click("#hb")
         r = pg.evaluate("""(()=>{const e=document.getElementById('help'),r=e.getBoundingClientRect(),h=document.getElementById('hint').getBoundingClientRect();
-            return e.scrollWidth<=e.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight+.5&&h.left>=0&&h.right<=innerWidth})()""")
-        check(r, f"{name}: fullscreen help or controls don't fit")
+            return e.scrollWidth<=e.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight+.5&&h.left>=0&&h.right<=innerWidth&&r.top+e.clientHeight<=h.top+.5&&e.clientHeight>=150})()""")
+        check(r, f"{name}: fullscreen help or controls don't fit, or the controls cover the help")
+        ctx.close()
+
+
+def screen_size(b):
+    """The status line gives the real screen size, whatever the display scaling or browser zoom."""
+    for w, h, d, want in ((1707, 960, 1.5, "2560 × 1440"), (2560, 1440, 1.5, "3840 × 2160"), (2194, 1234, 1.75, "3840 × 2160"), (1093, 614, 1.25, "1366 × 768"),
+                          (1536, 864, 1.25, "1920 × 1080"), (2327, 1309, 1.65, "3840 × 2160"), (1680, 1050, 1, "1680 × 1050"), (3440, 1440, 1, "3440 × 1440"), (393, 852, 3, "1179 × 2556")):
+        ctx = b.new_context(viewport={"width": 1280, "height": 800}, screen={"width": w, "height": h}, device_scale_factor=d)
+        pg = ctx.new_page()
+        pg.goto(PAGE)
+        got = pg.inner_text("#meta")
+        check(want in got, f"screen size {w}x{h} at {d}: expected {want}, got {got!r}")
         ctx.close()
 
 
@@ -510,7 +522,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
     steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser)),
-              ("refresh rate", lambda: refresh_rate(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser))]
+              ("refresh rate", lambda: refresh_rate(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser))]
     for name, run in steps:
         try:
             run()

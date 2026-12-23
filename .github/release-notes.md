@@ -16,6 +16,8 @@
 - **Motion clarity:** moving the window to a monitor with a lower refresh rate no longer counts as up to 180 dropped frames, and objects no longer start at the wrong speed each time the test opens
 - Pressing F twice quickly could leave the browser stuck on a blank fullscreen
 - Holding F down no longer flips fullscreen on and off
+- The screen size shown is exact at every display scaling (a 2560-pixel-wide screen at 150% was shown as 2561)
+- Very narrow phones: the light/dark button stays beside the title
 - **Text & sharpness:** the sample text sits on a solid background, so browsers can smooth it the way they smooth normal text (ClearType)
 - **Frame skipping:** the notes said a missed browser frame makes two boxes brighter; it's one
 
