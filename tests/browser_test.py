@@ -307,6 +307,9 @@ def refresh_rate(b):
         watch(pg, label)
         pg.add_init_script(FAKE_CLOCK)
         pg.goto(PAGE + "#motion")
+        # font loading and first layout start the page's 1 s "ignore drops" period: let them finish before any frames run
+        pg.evaluate("document.fonts.ready.then(()=>1)")
+        pg.wait_for_timeout(150)
         for hz, n, rnd in steps:
             pg.evaluate("([h,n,r])=>_step(h,n,r)", [hz, n, rnd])
         got = pg.evaluate("_head")
