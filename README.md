@@ -1,6 +1,6 @@
 # Nitpixel
 
-**Display test patterns.** A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white clipping (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, uniformity and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each pattern comes with notes on what you should see and what to adjust, and the motion tests measure your actual refresh rate and dropped frames.
+**Display test patterns.** A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white level (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, dead pixels and burn-in, motion clarity, frame skipping, text sharpness, colour detail (4:4:4), and edges and overscan. Each test asks one question and shows sample pictures of a good result and common problems, each with its fix. The motion tests also measure your actual refresh rate and dropped frames.
 
 The page is one self-contained HTML file. It never connects to the internet, so it works offline.
 
@@ -8,7 +8,7 @@ The page is one self-contained HTML file. It never connects to the internet, so 
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-dark.png">
-<img src="docs/screenshots/app-light.png" alt="Nitpixel with the Colour and saturation pattern open: pattern buttons at the top, the preview, and notes on what you should see and what to adjust">
+<img src="docs/screenshots/app-light.png" alt="Nitpixel with the Colour and saturation test open: test buttons at the top, the preview, and sample pictures of a good result and three problems with their fixes">
 </picture>
 
 Some of the patterns in fullscreen:
@@ -23,7 +23,7 @@ Some of the patterns in fullscreen:
 <td width="50%" align="center"><img src="docs/screenshots/text-sharpness.png" alt="Text from 9 to 24 pixels on white and black, above fine line patterns"><br>Text &amp; sharpness</td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/screenshots/chroma-444.png" alt="Coloured text on coloured backgrounds, above one-pixel colour line patterns"><br>Chroma 4:4:4</td>
+<td width="50%" align="center"><img src="docs/screenshots/chroma-444.png" alt="Coloured text on coloured backgrounds, above one-pixel colour line patterns"><br>Colour detail (4:4:4)</td>
 <td width="50%" align="center"><img src="docs/screenshots/edges-overscan.png" alt="Coloured outlines 1, 2, 3 and 5 percent in from the screen edge"><br>Edges &amp; overscan</td>
 </tr>
 </table>
@@ -38,7 +38,7 @@ These pictures are scaled down, so don't judge your screen by them. Open the pag
 
 1. Download `nitpixel-vX.Y.Z.html` from the latest release.
 2. Double-click it to open it in your browser.
-3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (Uniformity fields, White clipping window sizes, Motion clarity backgrounds), and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. Clicking or tapping in fullscreen steps through the pattern's options and then on to the next pattern; on a touchscreen, the first tap after the controls fade just shows them again.
+3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (colours in Dead pixels & burn-in, window sizes in White level, backgrounds in Motion clarity), **H** shows the sample pictures over the pattern, and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. Clicking or tapping in fullscreen steps through the pattern's options and then on to the next pattern; on a touchscreen, the first tap after the controls fade just shows them again.
 
 The patterns are standard (SDR) content. For HDR, use the Windows HDR Calibration app.
 

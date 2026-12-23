@@ -1,21 +1,21 @@
-## Nitpixel 1.3.0
+## Nitpixel: changes since 1.3.0 (next release)
 
-**Display Test Patterns is now called Nitpixel.** Same test patterns, new name and address.
+### Easier to understand
+- **Sample pictures under every test** show a good result and the common problems, each with its fix. They're exaggerated so you can tell them apart even on a badly set up screen
+- **Far fewer words:** each test now asks one question, such as "Can you see the dark patches?". Extra tips are behind **More help**
+- **Help in fullscreen:** press **H** (or the Help button) to see the same pictures over the pattern while you use the monitor's menu
+- **Picture buttons** for choosing a test, and a shorter setup checklist with a link to it at the top
+- **Plainer names:** White clipping is now White level, Uniformity & burn-in is Dead pixels & burn-in, and Chroma 4:4:4 is Colour detail (4:4:4). Old links still work
+- The line under the preview warns you if Windows HDR is on or the page is zoomed in by pinching
+- The Fullscreen button stays directly under the preview, and keyboard hints are hidden on touchscreens
 
-Download **nitpixel-v1.3.0.html** below, save it anywhere on your computer and double-click it to open in your browser. It works fully offline. You can also use it online at [noelchan127.github.io/nitpixel](https://noelchan127.github.io/nitpixel/). Old links to Display Test Patterns forward to the new addresses.
-
-### Works on more devices
-- **Touchscreens:** tapping in fullscreen now steps through a pattern's options (White clipping window sizes, Uniformity fields, Motion backgrounds) and then moves on to the next pattern, instead of looping through the options forever
-- **Phones and small screens:** the White clipping 25% and 10% windows keep their patches big enough to judge, with small numbers tucked inside; Text & sharpness hides any sample line that doesn't fit instead of cutting it in half (including phones in landscape); Motion clarity's moving objects stay inside their rows and its top line shortens to fit; White balance labels no longer collide; Frame skipping's photo tip wraps onto two lines
-- **Older TVs and older iPhones/iPads (before iOS 14.5):** fullscreen fills the screen, the preview keeps its size, and page margins, headings and button spacing hold up in browsers without newer features
-- **Windows High Contrast mode:** the selected pattern and option are highlighted, and the colour swatches show
-- **Wider screens:** all 12 pattern buttons are visible, wrapping onto a second row instead of hiding the last three off to the right
-
-### Improvements
-- **Uses no power while idle:** the motion tests stop completely while scrolled out of view
-- **Edges & overscan:** the centre guide line no longer runs through the captions
-- **Keyboard and screen readers:** arrow keys also move through the Motion speed and rows buttons; focus returns to the Fullscreen button after leaving fullscreen; the theme button's spoken name matches its text; sections are labelled for screen readers
-- About section: a link to all my apps at [noelchan127.github.io](https://noelchan127.github.io/)
+### Fixes
+- **Motion clarity:** browsers that round their clock to whole milliseconds could show the wrong refresh rate (250 Hz on a 240 Hz monitor, 58.8 Hz on a 60 Hz one) and move the objects at slightly the wrong speed
+- **Motion clarity:** moving the window to a monitor with a lower refresh rate no longer counts as up to 180 dropped frames, and objects no longer start at the wrong speed each time the test opens
+- Pressing F twice quickly could leave the browser stuck on a blank fullscreen
+- Holding F down no longer flips fullscreen on and off
+- **Text & sharpness:** the sample text sits on a solid background, so browsers can smooth it the way they smooth normal text (ClearType)
+- **Frame skipping:** the notes said a missed browser frame makes two boxes brighter; it's one
 
 ### Behind the scenes
-- The browser test now also runs every pattern on eight more device shapes (folded Galaxy Fold, phone landscape, iPad, Nest Hub, 175% laptop, portrait monitor, super ultrawide and a 4K TV browser) and in High Contrast mode, and checks tapping through options, idle behaviour and text fit on small phones
+- The browser test now also checks refresh-rate measurement from 60 to 540 Hz, the sample pictures, the fullscreen help on every device shape and the F key

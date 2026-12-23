@@ -106,7 +106,7 @@ def behaviour(b):
     pg.evaluate("location.hash='white'")
     pg.wait_for_timeout(150)
     check(pg.evaluate("document.querySelectorAll('#fields button').length") == 3, "White clipping should offer 3 window sizes")
-    pg.click("#fields button:nth-child(3)")
+    pg.click("#fields button:nth-of-type(3)")
     pg.click("#go")
     pg.wait_for_timeout(300)
     px = pg.evaluate("""(()=>{const c=document.getElementById('fc'),x=c.getContext('2d'),W=c.width,H=c.height,
@@ -283,6 +283,102 @@ CanvasRenderingContext2D.prototype.fillText=function(t,x,y,mw){const w=this.meas
   window._txt.push({c:this.canvas.id,t:String(t),x,y,w:mw!==undefined?Math.min(w,mw):w,a:this.textAlign,W:this.canvas.width,tx:this.getTransform().e});return F.apply(this,arguments);};"""
 
 
+# A hand-cranked frame clock: _step(hz, frames, round) runs animation frames at an exact rate. round=True rounds the
+# time to whole milliseconds, as Safari does; round="jitter" rounds up or down at random, as Firefox does.
+FAKE_CLOCK = """(()=>{let q=[],t=1000;window.requestAnimationFrame=f=>{q.push(f);return q.length};performance.now=()=>t;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+window._step=(hz,n,round)=>{for(let i=0;i<n;i++){t+=1000/hz;const r=q,s=round==='jitter'?Math.floor(t)+(t%1>=rnd()?1:0):round?Math.round(t):t;q=[];r.forEach(f=>f(s));}};
+window._head='';const F=CanvasRenderingContext2D.prototype.fillText;
+CanvasRenderingContext2D.prototype.fillText=function(t){if(/^Refresh/.test(t))window._head=t;return F.apply(this,arguments);};})()"""
+
+
+def refresh_rate(b):
+    """Motion clarity's refresh rate and dropped-frame count, on exact and rounded clocks."""
+    def run(label, steps, want):
+        pg = b.new_page(viewport={"width": 1280, "height": 800})
+        watch(pg, label)
+        pg.add_init_script(FAKE_CLOCK)
+        pg.goto(PAGE + "#motion")
+        for hz, n, rnd in steps:
+            pg.evaluate("([h,n,r])=>_step(h,n,r)", [hz, n, rnd])
+        got = pg.evaluate("_head")
+        check(got.startswith(want[0]) and got.endswith(want[1]), f"{label}: expected {want}, got {got!r}")
+        pg.close()
+
+    for rnd in (False, True, "jitter"):
+        for hz in (60, 75, 100, 120, 144, 165, 180, 240, 280, 360, 480, 540):
+            run(f"refresh {hz} Hz{f', rounded clock ({rnd})' if rnd else ''}", [(hz, 500, rnd)], (f"Refresh {hz} Hz", "dropped frames 0"))
+    run("window moved from 240 Hz to 60 Hz", [(240, 600, False), (60, 300, False)], ("Refresh 60 Hz", "dropped frames 0"))
+    run("window moved from 240 Hz to 60 Hz, jittery clock", [(240, 600, "jitter"), (60, 300, "jitter")], ("Refresh 60 Hz", "dropped frames 0"))
+    run("window moved from 60 Hz to 240 Hz", [(60, 400, False), (240, 600, False)], ("Refresh 240 Hz", "dropped frames 0"))
+    # one frame missed at 240 Hz, three separate times: real drops still count
+    run("real dropped frames", [(240, 600, False), (120, 1, False), (240, 50, False), (120, 1, False), (240, 50, False), (120, 1, False), (240, 50, False)],
+        ("Refresh 240 Hz", "dropped frames 3"))
+
+
+def guide(b):
+    """Each test has a question and sample pictures, starting with a good one, and every picture draws something."""
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    watch(pg, "guide")
+    pg.goto(PAGE)
+    pg.wait_for_timeout(300)
+    for pid in pg.evaluate("[...document.querySelectorAll('#chips button')].map(b=>b.id.slice(2))"):
+        pg.evaluate(f"location.hash='{pid}'")
+        pg.wait_for_timeout(60)
+        r = pg.evaluate("""(()=>{const li=[...document.querySelectorAll('#guide .pics li')];
+            return {ask:!!document.querySelector('#guide h2').textContent.trim(),cls:li.map(e=>e.className),blank:li.filter(e=>{const c=e.querySelector('canvas');
+              return !c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v)}).length,
+              same:new Set(li.map(e=>e.querySelector('canvas').toDataURL())).size!==li.length}})()""")
+        check(r["ask"] and len(r["cls"]) >= 3 and r["cls"][0] == "ok" and r["cls"].count("bad") >= 1, f"guide {pid}: question or pictures missing {r['cls']}")
+        check(not r["blank"] and not r["same"], f"guide {pid}: a sample picture is blank or repeated")
+    # help over the fullscreen pattern: opens, follows the pattern, stays up, closes with fullscreen
+    pg.evaluate("location.hash='black'")
+    pg.click("#go")
+    pg.wait_for_timeout(200)
+    pg.keyboard.press("h")
+    first = pg.evaluate("document.querySelector('#help h2').textContent")
+    pg.wait_for_timeout(2800)
+    check(not pg.evaluate("document.getElementById('hint').classList.contains('off')"), "controls faded while the fullscreen help was open")
+    pg.keyboard.press("ArrowRight")
+    pg.wait_for_timeout(100)
+    check(pg.evaluate("document.querySelector('#help h2').textContent") != first, "fullscreen help didn't follow the pattern")
+    pg.click("#help h2")
+    check(pg.evaluate("location.hash") == "#white", "clicking the help changed the pattern")
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("document.getElementById('help').hidden&&document.getElementById('fs').hidden"), "help still open after leaving fullscreen")
+    pg.close()
+    # help fits every device
+    for name, w, h, d, t in DEVICES:
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=d, has_touch=t, is_mobile=t and w < 1100)
+        pg = ctx.new_page()
+        pg.goto(PAGE + "#motion")
+        pg.click("#go")
+        pg.wait_for_timeout(150)
+        pg.click("#hb")
+        r = pg.evaluate("""(()=>{const e=document.getElementById('help'),r=e.getBoundingClientRect(),h=document.getElementById('hint').getBoundingClientRect();
+            return e.scrollWidth<=e.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight+.5&&h.left>=0&&h.right<=innerWidth})()""")
+        check(r, f"{name}: fullscreen help or controls don't fit")
+        ctx.close()
+
+
+def f_key(b):
+    """F pressed twice before the browser has gone fullscreen, and F held down."""
+    pg = b.new_page()
+    pg.goto(PAGE)
+    pg.click("h1")
+    pg.evaluate("(()=>{for(let i=0;i<2;i++)document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',bubbles:true}))})()")
+    pg.wait_for_timeout(600)
+    check(pg.evaluate("document.getElementById('fs').hidden&&!document.fullscreenElement"), "F twice quickly: stuck on a blank fullscreen")
+    pg.evaluate("window._n=0;new MutationObserver(()=>window._n++).observe(document.getElementById('fs'),{attributes:true,attributeFilter:['hidden']})")
+    for _ in range(6):
+        pg.keyboard.down("f")
+    pg.keyboard.up("f")
+    pg.wait_for_timeout(100)
+    check(pg.evaluate("window._n") == 1, "holding F flips fullscreen on and off")
+    pg.close()
+
+
 def layout(b):
     """Text that must fit: frame-skip footer at 144 Hz, white-window labels and edges caption on a phone,
     the fullscreen hint at tablet widths, and the text sample rows in phone fullscreen."""
@@ -405,7 +501,8 @@ def layout(b):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
-    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser))]
+    steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser)),
+              ("refresh rate", lambda: refresh_rate(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser))]
     for name, run in steps:
         try:
             run()

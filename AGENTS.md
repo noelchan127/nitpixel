@@ -28,7 +28,10 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 
 ## Page internals worth knowing
 - Animated patterns (`anim:1`: Motion clarity, Frame skipping) run their own requestAnimationFrame loop (`moTick`) that measures the refresh rate and dropped frames. They draw everything once, then redraw only what changed; the canvas carries `_key` to know when a full redraw is needed. `req()` defers to that loop while it runs. The loop stops completely while the preview is scrolled out of view (and not fullscreen); the IntersectionObserver restarts it. Keep it that way: an idle page should use no CPU.
-- Patterns with an option row declare `opts` (array of `[name, r, g, b, ...]`) and keep the chosen index in `o`; read it with `opt()`.
+- Each pattern's guide is `ask` (one question), `how` (one or two short sentences), `pics` (`[state, title, fix, picture key]`; state `ok`, `bad`, `fine` = normal, or `retry`; the first is always `ok` and doubles as the button's thumbnail) and `more` (extra tips behind "More help"). The owner wants it brief and easy to understand: add a picture before adding text, and put detail in `more`.
+- Sample pictures are drawn by the functions in `PIC` on a 320×180 grid, not stored as image files. They show on the very screen being tested, so exaggerate the fault and use mid tones. A dashed outline means "you can't see this". The fullscreen help (H) reuses the same guide.
+- `moMeasure` averages frame times around the median because Firefox and Safari round their clock to whole milliseconds; don't go back to the plain median. A dozen evenly slow frames in a row count as a new refresh rate, not as drops.
+- Patterns with an option row declare `opts` (array of `[name, r, g, b, ...]`) and a short row label `optLab`, and keep the chosen index in `o`; read it with `opt()`.
 - Canvases are sized to the inside of their frame's border and aligned to whole screen pixels (`inner`, `align`, `paint`); the browser test checks this at 1x–3x scaling.
 
 ## Supporting older and unusual devices
