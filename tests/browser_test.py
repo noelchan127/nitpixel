@@ -372,6 +372,14 @@ def drops(b):
         n = int(pg.evaluate("_head").split()[-1])
         check(least <= n <= 10, f"{hz} Hz with {amp} ms noise: counted {n} of 10 missed frames")
         pg.close()
+    pg = b.new_page(viewport={"width": 1280, "height": 800})  # a jitter spike while the rate is first measured isn't a miss
+    pg.add_init_script(FAKE_CLOCK.replace("seed=7", "seed=13"))
+    pg.goto(PAGE + "#motion")
+    pg.evaluate("document.fonts.ready.then(()=>1)")
+    pg.wait_for_timeout(150)
+    pg.evaluate(step, [240, 2000, 2.0])
+    check(pg.evaluate("_head").startswith("Refresh 240 Hz") and pg.evaluate("_head").endswith("dropped frames 0"), f"240 Hz, noisy start: {pg.evaluate('_head')!r}")
+    pg.close()
     for rnd in (False, True, "jitter"):  # a long clean run must stay at 0, and a small change of rate is not drops
         pg = page()
         pg.evaluate(step, [59.94, 4000, rnd])
@@ -470,6 +478,16 @@ def screen_size(b):
         got = pg.inner_text("#meta")
         check(want in got, f"screen size {w}x{h} at {d}: expected {want}, got {got!r}")
         ctx.close()
+
+
+def mac_zoom(b):
+    """A Mac zoomed to a fractional scale still gets whole numbers."""
+    ctx = b.new_context(viewport={"width": 1309, "height": 818}, screen={"width": 1309, "height": 818}, device_scale_factor=1.1,
+                        user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15")
+    pg = ctx.new_page()
+    pg.goto(PAGE)
+    check("1440 × 900." in pg.inner_text("#meta"), f"Mac at 110%: {pg.inner_text('#meta')!r}")
+    ctx.close()
 
 
 def f_key(b):
@@ -612,7 +630,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
     steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser)),
-              ("refresh rate", lambda: refresh_rate(browser)), ("drops", lambda: drops(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser))]
+              ("refresh rate", lambda: refresh_rate(browser)), ("drops", lambda: drops(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser)), ("Mac zoom", lambda: mac_zoom(browser))]
     for name, run in steps:
         try:
             run()

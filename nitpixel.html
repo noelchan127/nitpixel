@@ -1052,7 +1052,9 @@ function moMeasure(){
     /* re-centre a few times, so whole-number values don't pull the average to one side */
     for(let k=0;k<(mo.coarse?4:1);k++){const tol=mo.coarse?Math.max(2.01,c*.75):c*.3,ok=a.filter(v=>Math.abs(v-c)<=tol);if(ok.length)c=sum(ok)/ok.length;}
     if(!(c>0))return;
-    mo.per=c;if(mo.coarse)mo.m=d.map(v=>v>c*1.5+2?Math.round(v/c)-1:0);
+    mo.per=c;
+    /* misses before the rate was known: only frames far outside the normal spread, not a jitter spike */
+    if(mo.coarse){const ok=a.filter(v=>Math.abs(v-c)<=Math.max(2.01,c*.75)),sd=Math.sqrt(sum(ok.map(v=>(v-c)*(v-c)))/ok.length),lim=Math.max(c*1.5+2,c+4*sd);mo.m=d.map(v=>v>lim?Math.round(v/c)-1:0);}
   }
   if(mo.coarse){mo.per=sum(d)/(d.length+sum(mo.m));mo.noise=Math.sqrt(sum(d.map(v=>Math.min(9,(v-mo.per)*(v-mo.per))))/d.length/2);}
   const hz=1000/mo.per,near=RATES.reduce((p,q)=>Math.abs(q-hz)<Math.abs(p-hz)?q:p),v=Math.abs(near-hz)/near<.015?near:Math.round(hz*10)/10;
@@ -1595,7 +1597,7 @@ function fitTxt(t){
 let raf=0;
 /* real screen size. Browsers give it in rounded CSS pixels, so at 150% a 2560 screen comes out as 2561: snap to a size screens really have.
    Desktops round to the nearest CSS pixel; phones round up, so there the figure can only be too big */
-function screenPx(v){const d=window.devicePixelRatio||1,p=v*d,near=n=>Math.round(p/n)*n;if(d<=2&&d%1===0||/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent))return p;return [8,10,2].map(near).find(q=>q<=p+d/2+.01&&p-q<=d)||Math.round(p);}
+function screenPx(v){const d=window.devicePixelRatio||1,p=v*d,near=n=>Math.round(p/n)*n;if(d%1===0&&(d<=2||/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)))return p;return [8,10,2].map(near).find(q=>q<=p+d/2+.01&&p-q<=d)||Math.round(p);}
 const hdrMq=/Windows/.test(navigator.userAgent)?matchMedia('(dynamic-range: high)'):null;
 /* Chrome and Edge don't adjust the screen size for browser zoom, so only state it when the page isn't zoomed */
 const unzoomed=()=>!window.outerWidth||Math.abs(outerWidth/innerWidth-1)<.04;
