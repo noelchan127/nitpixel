@@ -7,8 +7,10 @@ animation behaviour. Exits with status 1 and a list of failures if anything is w
 Run:  pip install -r tests/requirements.txt && python -m playwright install chromium
       python tests/browser_test.py
 """
+import base64
 import os
 import pathlib
+import struct
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -626,11 +628,43 @@ def layout(b):
         ctx.close()
 
 
+def icons(b):
+    """Tab and phone icons are built in, each size is what it says, and 16 px has clean bars."""
+    ctx = b.new_context()
+    pg = ctx.new_page()
+    pg.goto(PAGE)
+    links = pg.evaluate("[...document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]')].map(l=>[l.rel,l.href])")
+    check(sorted(r for r, _ in links) == ["apple-touch-icon", "icon"], f"expected one tab icon and one phone icon, got {[r for r, _ in links]}")
+    pngs = {}
+    for rel, href in links:
+        check(href.startswith("data:image/"), f"{rel} isn't built into the page")
+        data = base64.b64decode(href.split(",", 1)[1])
+        if rel == "icon":  # an .ico: a list of sizes, then one PNG for each
+            for i in range(struct.unpack("<HHH", data[:6])[2]):
+                w, _, _, _, _, _, n, at = struct.unpack("<BBBBHHII", data[6 + 16 * i:22 + 16 * i])
+                pngs[w] = data[at:at + n]
+        else:
+            pngs[180] = data
+    check(set(pngs) >= {16, 32, 180}, f"icon sizes missing, got {sorted(pngs)}")
+    for size, png in pngs.items():
+        w, h, corner, row = pg.evaluate("""async u=>{const i=new Image();i.src=u;await i.decode();
+            const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);
+            const px=(a,b)=>[...x.getImageData(a,b,1,1).data].join();return [i.width,i.height,px(0,0),[...Array(16).keys()].map(n=>px(n,8))]}""",
+            "data:image/png;base64," + base64.b64encode(png).decode())
+        check(w == h == size, f"{size} px icon is really {w}x{h}")
+        if size == 180:
+            check(corner == "17,17,17,255", f"phone icon's corner should be solid, got {corner}")
+        if size == 16:
+            bars = ["255,255,255,255", "255,255,0,255", "0,255,255,255", "255,0,255,255", "255,0,0,255"]
+            check(row[3:13] == [c for c in bars for _ in (0, 1)], f"16 px icon's bars are blurred: {row}")
+    ctx.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
     steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser)),
-              ("refresh rate", lambda: refresh_rate(browser)), ("drops", lambda: drops(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser)), ("Mac zoom", lambda: mac_zoom(browser))]
+              ("refresh rate", lambda: refresh_rate(browser)), ("drops", lambda: drops(browser)), ("guide", lambda: guide(browser)), ("icons", lambda: icons(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser)), ("Mac zoom", lambda: mac_zoom(browser))]
     for name, run in steps:
         try:
             run()
