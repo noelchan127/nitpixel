@@ -1,4 +1,6 @@
-## Nitpixel: changes since 1.3.0 (next release)
+## Nitpixel 1.4.0
+
+Changes since 1.3.0.
 
 ### Easier to understand
 - **Sample pictures under every test** show a good result and the common problems, each with its fix. They're exaggerated so you can tell them apart even on a badly set up screen
@@ -16,7 +18,7 @@
 - **Motion clarity:** moving the window to a monitor with a lower refresh rate no longer counts as up to 180 dropped frames, and objects no longer start at the wrong speed each time the test opens
 - Pressing F twice quickly could leave the browser stuck on a blank fullscreen
 - Holding F down no longer flips fullscreen on and off
-- The screen size shown is exact at every display scaling (a 2560-pixel-wide screen at 150% was shown as 2561)
+- The screen size shown is right at fractional display scaling (a 2560-pixel-wide screen at 150% was shown as 2561)
 - **Dropped frames:** single missed frames are now counted at 360 Hz and above in browsers with a whole-millisecond clock, and Frame skipping no longer starts with Motion clarity's count
 - Changing refresh rate or monitor is noticed sooner
 - **Windows High Contrast:** Text & sharpness keeps its light and dark halves, and fullscreen keeps its colours
@@ -27,4 +29,4 @@
 - **Frame skipping:** the notes said a missed browser frame makes two boxes brighter; it's one
 
 ### Behind the scenes
-- The browser test now also checks refresh-rate measurement from 60 to 540 Hz, the sample pictures, the fullscreen help on every device shape and the F key
+- The browser test now also checks refresh-rate measurement from 60 to 600 Hz (including with uneven, rounded clocks), the sample pictures, the fullscreen help on every device shape and the F key

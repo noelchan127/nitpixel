@@ -11,6 +11,10 @@ The page is one self-contained HTML file. It never connects to the internet, so 
 <img src="docs/screenshots/app-light.png" alt="Nitpixel with the Colour and saturation test open: test buttons at the top, the preview, and sample pictures of a good result and three problems with their fixes">
 </picture>
 
+Press **H** in fullscreen to see the sample pictures over the pattern:
+
+<img src="docs/screenshots/fullscreen-help.png" alt="The White balance test in fullscreen with the help panel open: a good result and three problems, each with a picture and its fix">
+
 Some of the patterns in fullscreen:
 
 <table>
@@ -19,7 +23,7 @@ Some of the patterns in fullscreen:
 <td width="50%" align="center"><img src="docs/screenshots/white-balance.png" alt="Grey steps above grids of slightly cooler, warmer, greener and pinker greys"><br>White balance</td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/screenshots/motion-clarity.png" alt="The same moving block at 60, 30, 15 and 7.5 frames per second, with measured refresh rate and dropped frames"><br>Motion clarity</td>
+<td width="50%" align="center"><img src="docs/screenshots/motion-clarity.png" alt="The same moving box at 60, 30, 15 and 7.5 frames per second, with measured refresh rate and dropped frames"><br>Motion clarity</td>
 <td width="50%" align="center"><img src="docs/screenshots/text-sharpness.png" alt="Text from 9 to 24 pixels on white and black, above fine line patterns"><br>Text &amp; sharpness</td>
 </tr>
 <tr>
@@ -38,7 +42,7 @@ These pictures are scaled down, so don't judge your screen by them. Open the pag
 
 1. Download `nitpixel-vX.Y.Z.html` from the latest release.
 2. Double-click it to open it in your browser.
-3. Set browser zoom to 100% (Ctrl+0), pick a pattern and press **F** for fullscreen. ← → switch patterns, ↑ ↓ step through a pattern's options (colours in Dead pixels & burn-in, window sizes in White level, backgrounds in Motion clarity), **H** shows the sample pictures over the pattern, and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. Clicking or tapping in fullscreen steps through the pattern's options and then on to the next pattern; on a touchscreen, the first tap after the controls fade just shows them again.
+3. Set browser zoom to 100% (Ctrl+0, or Cmd+0 on a Mac), pick a test and press **F** for fullscreen. ← → switch tests, ↑ ↓ step through a test's options (colours in Dead pixels & burn-in, window sizes in White level, backgrounds in Motion clarity), **H** shows the sample pictures over the pattern, and **F** or Esc exits. In Motion clarity, **+** and **−** change the speed and **2**–**6** set the number of rows. Clicking or tapping in fullscreen steps through the test's options and then on to the next test; on a touchscreen, the first tap after the controls fade just shows them again.
 
 The patterns are standard (SDR) content. For HDR, use the Windows HDR Calibration app.
 
@@ -48,7 +52,7 @@ Until version 1.2.0 the app was called Display Test Patterns. Old links to its w
 
 ## Releases
 
-The version number appears in five places that must match: `VERSION`, the page's `app-version` tag, the header, the About section and `.github/release-notes.md`. Every push and pull request runs the checks and a browser test (`tests/browser_test.py`) that opens the page in headless Chromium and checks every pattern at several display scalings. When `VERSION` changes on `main`, and both pass, the workflow publishes release `vX.Y.Z` with the versioned file attached. Release notes come from `.github/release-notes.md`. After each push to main, the latest release's page is also published to GitHub Pages.
+The version number appears in five places that must match: `VERSION`, the page's `app-version` tag, the header, the About section and `.github/release-notes.md`. Every push and pull request runs the checks and a browser test (`tests/browser_test.py`) that opens the page in headless Chromium and checks every pattern at several display scalings and device shapes, the sample pictures, the fullscreen help and the refresh-rate measurement. When `VERSION` changes on `main`, and both pass, the workflow publishes release `vX.Y.Z` with the versioned file attached. Release notes come from `.github/release-notes.md`. After each push to main, the latest release's page is also published to GitHub Pages.
 
 Dependabot checks monthly for newer versions of the GitHub Actions the workflow uses and of Playwright (used by the browser test), and opens a pull request when there is one.
 
