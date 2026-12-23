@@ -97,6 +97,10 @@ def behaviour(b):
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(200)
     pg.keyboard.press("Tab")
+    check(pg.evaluate("document.activeElement.id") == "hb", "fullscreen: first Tab should reach Help, the first button")
+    pg.wait_for_timeout(2700)
+    check(not pg.evaluate("document.getElementById('hint').classList.contains('off')"), "fullscreen: a button reached with Tab faded away")
+    pg.keyboard.press("Tab")
     pg.keyboard.press(" ")
     pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('fs').hidden"), "Space on the Exit button didn't exit fullscreen")
@@ -234,6 +238,10 @@ def devices(b):
     pg.goto(PAGE + "#gamma")
     pg.wait_for_timeout(150)
     bg = pg.evaluate("[...document.querySelectorAll('#chips button')].slice(1,3).map(b=>getComputedStyle(b).backgroundColor)")
+    pg.evaluate("location.hash='sharpness'")
+    pg.wait_for_timeout(100)
+    halves = pg.evaluate("[...document.querySelectorAll('#pv .txt>div')].map(e=>getComputedStyle(e).backgroundColor)")
+    check(halves == ["rgb(255, 255, 255)", "rgb(0, 0, 0)"], f"High Contrast mode: text samples lost their colours {halves}")
     check(bg[0] != bg[1], f"High Contrast mode: selected pattern looks the same as the others {bg}")
     ctx.close()
 
@@ -327,6 +335,52 @@ def refresh_rate(b):
         ("Refresh 240 Hz", "dropped frames 3"))
 
 
+def drops(b):
+    """Single missed frames are counted, up to 600 Hz and on rounded clocks; a second motion test starts from 0."""
+    def page():
+        pg = b.new_page(viewport={"width": 1280, "height": 800})
+        watch(pg, "drops")
+        pg.add_init_script(FAKE_CLOCK)
+        pg.goto(PAGE + "#motion")
+        pg.evaluate("document.fonts.ready.then(()=>1)")
+        pg.wait_for_timeout(150)
+        return pg
+
+    step = "([h,n,r])=>_step(h,n,r)"
+    for hz in (60, 120, 240, 360, 480, 600):
+        for rnd in (False, True, "jitter"):
+            pg = page()
+            pg.evaluate(step, [hz, 1500, rnd])
+            for _ in range(10):
+                pg.evaluate(step, [hz / 2, 1, rnd])
+                pg.evaluate(step, [hz, 60, rnd])
+            got = pg.evaluate("_head")
+            n = int(got.split()[-1])
+            slack = 1 if rnd and hz >= 360 else 0
+            check(got.startswith(f"Refresh {hz} Hz") and abs(n - 10) <= slack, f"10 missed frames at {hz} Hz, clock {rnd}: got {got!r}")
+            pg.close()
+    for rnd in (False, True, "jitter"):  # a long clean run must stay at 0, and a small change of rate is not drops
+        pg = page()
+        pg.evaluate(step, [59.94, 4000, rnd])
+        check(pg.evaluate("_head").endswith("dropped frames 0"), f"59.94 Hz, clock {rnd}: false drops {pg.evaluate('_head')!r}")
+        pg.close()
+        pg = page()
+        pg.evaluate(step, [144, 800, rnd])
+        pg.evaluate(step, [120, 300, rnd])
+        check(pg.evaluate("_head").startswith("Refresh 120 Hz") and pg.evaluate("_head").endswith("dropped frames 0"), f"144 to 120 Hz, clock {rnd}: {pg.evaluate('_head')!r}")
+        pg.close()
+    pg = page()
+    pg.evaluate(step, [240, 600, False])
+    pg.evaluate(step, [120, 1, False])
+    pg.evaluate(step, [240, 60, False])
+    check(pg.evaluate("_head").endswith("dropped frames 1"), "set-up for the carry-over check")
+    pg.evaluate("location.hash='frameskip'")
+    pg.wait_for_timeout(50)
+    pg.evaluate(step, [240, 60, False])
+    check(pg.evaluate("_head").endswith("dropped frames 0"), "Frame skipping started with Motion clarity's dropped frames")
+    pg.close()
+
+
 def guide(b):
     """Each test has a question and sample pictures, starting with a good one, and every picture draws something."""
     pg = b.new_page(viewport={"width": 1280, "height": 900})
@@ -359,6 +413,24 @@ def guide(b):
     pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('help').hidden&&document.getElementById('fs').hidden"), "help still open after leaving fullscreen")
     pg.close()
+    # everything in the help is readable at 1280x720, and keys scroll it where it doesn't fit
+    for w, h, fits in ((1280, 720, True), (960, 540, False), (390, 844, False)):
+        pg = b.new_page(viewport={"width": w, "height": h})
+        pg.goto(PAGE)
+        pg.click("#go")
+        pg.keyboard.press("h")
+        for pid in ("black", "white", "motion", "chroma", "edges"):
+            pg.evaluate(f"location.hash='{pid}'")
+            pg.wait_for_timeout(50)
+            over = "(()=>{const h=document.getElementById('help');return h.scrollHeight-h.clientHeight-h.scrollTop})()"
+            if fits:
+                check(pg.evaluate(over) <= 1, f"help {w}x{h} {pid}: text cut off by {pg.evaluate(over)} px")
+            for _ in range(25):
+                if pg.evaluate(over) <= 1:
+                    break
+                pg.keyboard.press("PageDown" if pid == "motion" else "ArrowDown")
+            check(pg.evaluate(over) <= 1 and pg.evaluate("location.hash") == "#" + pid, f"help {w}x{h} {pid}: keys don't scroll it to the end")
+        pg.close()
     # help fits every device
     for name, w, h, d, t in DEVICES:
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=d, has_touch=t, is_mobile=t and w < 1100)
@@ -376,7 +448,7 @@ def guide(b):
 def screen_size(b):
     """The status line gives the real screen size, whatever the display scaling or browser zoom."""
     for w, h, d, want in ((1707, 960, 1.5, "2560 × 1440"), (2560, 1440, 1.5, "3840 × 2160"), (2194, 1234, 1.75, "3840 × 2160"), (1093, 614, 1.25, "1366 × 768"),
-                          (1536, 864, 1.25, "1920 × 1080"), (2327, 1309, 1.65, "3840 × 2160"), (1680, 1050, 1, "1680 × 1050"), (3440, 1440, 1, "3440 × 1440"), (393, 852, 3, "1179 × 2556")):
+                          (1536, 864, 1.25, "1920 × 1080"), (412, 915, 2.625, "1080 × 2400"), (1680, 1050, 1, "1680 × 1050"), (3440, 1440, 1, "3440 × 1440"), (393, 852, 3, "1179 × 2556")):
         ctx = b.new_context(viewport={"width": 1280, "height": 800}, screen={"width": w, "height": h}, device_scale_factor=d)
         pg = ctx.new_page()
         pg.goto(PAGE)
@@ -525,7 +597,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     steps = [(f"patterns at {s[0]}x", lambda s=s: patterns_at_scale(browser, *s)) for s in SCALES]
     steps += [("behaviour", lambda: behaviour(browser)), ("touch", lambda: touch(browser)), ("idle", lambda: idle(browser)), ("devices", lambda: devices(browser)), ("old browser", lambda: old_browser(browser)), ("text layout", lambda: layout(browser)),
-              ("refresh rate", lambda: refresh_rate(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser))]
+              ("refresh rate", lambda: refresh_rate(browser)), ("drops", lambda: drops(browser)), ("guide", lambda: guide(browser)), ("F key", lambda: f_key(browser)), ("screen size", lambda: screen_size(browser))]
     for name, run in steps:
         try:
             run()

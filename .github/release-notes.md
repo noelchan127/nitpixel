@@ -17,6 +17,11 @@
 - Pressing F twice quickly could leave the browser stuck on a blank fullscreen
 - Holding F down no longer flips fullscreen on and off
 - The screen size shown is exact at every display scaling (a 2560-pixel-wide screen at 150% was shown as 2561)
+- **Dropped frames:** single missed frames are now counted at 360 Hz and above in browsers with a whole-millisecond clock, and Frame skipping no longer starts with Motion clarity's count
+- Changing refresh rate or monitor is noticed sooner
+- **Windows High Contrast:** Text & sharpness keeps its light and dark halves, and fullscreen keeps its colours
+- Keyboard: Tab goes through the fullscreen buttons in order, and a selected button no longer fades away
+- **Better advice:** black level, white balance, tinted greys, OLED text fringes and colour temperature on TVs, plus tips for Safari, iPhone cameras and Macs
 - Very narrow phones: the light/dark button stays beside the title
 - **Text & sharpness:** the sample text sits on a solid background, so browsers can smooth it the way they smooth normal text (ClearType)
 - **Frame skipping:** the notes said a missed browser frame makes two boxes brighter; it's one
