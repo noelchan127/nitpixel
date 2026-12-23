@@ -300,10 +300,11 @@ CanvasRenderingContext2D.prototype.fillText=function(t,x,y,mw){const w=this.meas
 
 
 # A hand-cranked frame clock: _step(hz, frames, round) runs animation frames at an exact rate. round=True rounds the
-# time to whole milliseconds, as Safari does; round="jitter" rounds up or down at random, as Firefox does.
+# time to whole milliseconds, as Safari does; round="jitter" rounds up or down at random, as Firefox does;
+# a number adds that many ms of random timing noise before rounding.
 FAKE_CLOCK = """(()=>{let q=[],t=1000;window.requestAnimationFrame=f=>{q.push(f);return q.length};performance.now=()=>t;
-let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-window._step=(hz,n,round)=>{for(let i=0;i<n;i++){t+=1000/hz;const r=q,s=round==='jitter'?Math.floor(t)+(t%1>=rnd()?1:0):round?Math.round(t):t;q=[];r.forEach(f=>f(s));}};
+let seed=7,last=0;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+window._step=(hz,n,round)=>{for(let i=0;i<n;i++){t+=1000/hz;const r=q,s0=typeof round==='number'?Math.round(t+(rnd()*2-1)*round):round==='jitter'?Math.floor(t)+(t%1>=rnd()?1:0):round?Math.round(t):t,s=last=Math.max(last,s0);q=[];r.forEach(f=>f(s));}};
 window._head='';const F=CanvasRenderingContext2D.prototype.fillText;
 CanvasRenderingContext2D.prototype.fillText=function(t){if(/^Refresh/.test(t))window._head=t;return F.apply(this,arguments);};})()"""
 
@@ -359,6 +360,18 @@ def drops(b):
             slack = 1 if rnd and hz >= 360 else 0
             check(got.startswith(f"Refresh {hz} Hz") and abs(n - 10) <= slack, f"10 missed frames at {hz} Hz, clock {rnd}: got {got!r}")
             pg.close()
+    # random timing noise on a rounded clock: no false drops, the right rate, and real drops still counted where noise allows
+    for hz, amp, least in ((60, 2.0, 10), (120, 1.5, 10), (144, 2.0, 10), (240, 1.2, 10), (240, 1.5, 10), (240, 2.0, 10), (360, 1.5, 10), (480, 1.2, 0), (600, 1.2, 0)):
+        pg = page()
+        pg.evaluate(step, [hz, 4000, amp])
+        got = pg.evaluate("_head")
+        check(got.startswith(f"Refresh {hz} Hz") and got.endswith("dropped frames 0"), f"{hz} Hz with {amp} ms noise: got {got!r}")
+        for _ in range(10):
+            pg.evaluate(step, [hz / 2, 1, amp])
+            pg.evaluate(step, [hz, 60, amp])
+        n = int(pg.evaluate("_head").split()[-1])
+        check(least <= n <= 10, f"{hz} Hz with {amp} ms noise: counted {n} of 10 missed frames")
+        pg.close()
     for rnd in (False, True, "jitter"):  # a long clean run must stay at 0, and a small change of rate is not drops
         pg = page()
         pg.evaluate(step, [59.94, 4000, rnd])
@@ -448,8 +461,10 @@ def guide(b):
 def screen_size(b):
     """The status line gives the real screen size, whatever the display scaling or browser zoom."""
     for w, h, d, want in ((1707, 960, 1.5, "2560 × 1440"), (2560, 1440, 1.5, "3840 × 2160"), (2194, 1234, 1.75, "3840 × 2160"), (1093, 614, 1.25, "1366 × 768"),
-                          (1536, 864, 1.25, "1920 × 1080"), (412, 915, 2.625, "1080 × 2400"), (1680, 1050, 1, "1680 × 1050"), (3440, 1440, 1, "3440 × 1440"), (393, 852, 3, "1179 × 2556")):
-        ctx = b.new_context(viewport={"width": 1280, "height": 800}, screen={"width": w, "height": h}, device_scale_factor=d)
+                          (1536, 864, 1.25, "1920 × 1080"), (412, 915, 2.625, "1080 × 2400"), (892, 412, 2.625, "2340 × 1080"),
+                          (911, 512, 1.5, "1366 × 768"), (781, 439, 1.75, "1366 × 768"), (853, 480, 3, "2560 × 1440"), (1680, 1050, 1, "1680 × 1050"), (3440, 1440, 1, "3440 × 1440"), (393, 852, 3, "1179 × 2556")):
+        ctx = b.new_context(viewport={"width": 1280, "height": 800}, screen={"width": w, "height": h}, device_scale_factor=d,
+                            user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1" if w == 393 else None)
         pg = ctx.new_page()
         pg.goto(PAGE)
         got = pg.inner_text("#meta")

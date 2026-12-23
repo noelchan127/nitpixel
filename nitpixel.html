@@ -1036,32 +1036,41 @@ const opt=()=>{const p=P[cur];return p.opts?p.opts[p.o]:null;};
 const SPEEDS=[120,240,480,960,1920,3840],ROWS=[2,3,4,5,6];
 const RATES=[24,25,30,48,50,60,72,75,85,90,100,110,120,144,155,160,165,170,175,180,200,240,280,300,320,360,390,400,480,500,540,600];
 let fontGen=0,pvVis=true;
-const mo={quiet:0,run:0,last:0,d:[],med:0,per:0,coarse:true,debt:0,recent:[],drop:0,hz:0,was:60,n:0,x:0,at:[],sp:3,rw:2,obj:null,key:''};
+const mo={quiet:0,run:0,last:0,d:[],med:0,per:0,coarse:true,m:[],noise:0,debt:0,late:[],recent:[],drop:0,hz:0,was:60,n:0,x:0,at:[],sp:3,rw:2,obj:null,key:''};
 /* forget recent frame times; moFresh also measures the refresh rate again */
-function moClear(){mo.d=[];mo.recent=[];mo.debt=0;mo.coarse=true;}
+function moClear(){mo.d=[];mo.m=[];mo.recent=[];mo.debt=0;mo.late=[];mo.coarse=true;}
 function moFresh(){moClear();mo.drop=0;mo.was=moHz();mo.hz=0;}
 function moReset(){moFresh();mo.last=0;mo.n=0;mo.x=0;mo.at=[];}
 function moHz(){return mo.hz||mo.was;}
 /* Refresh rate from recent frame times. Some browsers (Firefox, Safari) round their clock to whole milliseconds, up or down
-   at random, so the middle value alone is wrong (240 Hz reads as 250 Hz): average the values around it, with more slack. */
+   at random, so the middle value alone is wrong (240 Hz reads as 250 Hz). For those, divide the whole time by all the
+   refreshes in it, missed ones (mo.m) included: rounding and jitter cancel out, and nothing is trimmed, so there's no bias. */
 function moMeasure(){
-  const a=mo.d.slice().sort((p,q)=>p-q);if(a.length<(mo.coarse?60:10))return;
-  mo.med=a[a.length>>1];
-  const tol=Math.max(mo.coarse?2.01:0,mo.med*.3),ok=a.filter(v=>Math.abs(v-mo.med)<=tol),sum=ok.reduce((p,q)=>p+q,0);
-  if(!(sum>0))return;
-  mo.per=sum/ok.length;
+  const d=mo.d,sum=a=>a.reduce((p,q)=>p+q,0);if(d.length<(mo.coarse?60:10))return;
+  if(!mo.coarse||!mo.hz){
+    const a=d.slice().sort((p,q)=>p-q);let c=a[a.length>>1];
+    /* re-centre a few times, so whole-number values don't pull the average to one side */
+    for(let k=0;k<(mo.coarse?4:1);k++){const tol=mo.coarse?Math.max(2.01,c*.75):c*.3,ok=a.filter(v=>Math.abs(v-c)<=tol);if(ok.length)c=sum(ok)/ok.length;}
+    if(!(c>0))return;
+    mo.per=c;if(mo.coarse)mo.m=d.map(v=>v>c*1.5+2?Math.round(v/c)-1:0);
+  }
+  if(mo.coarse){mo.per=sum(d)/(d.length+sum(mo.m));mo.noise=Math.sqrt(sum(d.map(v=>Math.min(9,(v-mo.per)*(v-mo.per))))/d.length/2);}
   const hz=1000/mo.per,near=RATES.reduce((p,q)=>Math.abs(q-hz)<Math.abs(p-hz)?q:p),v=Math.abs(near-hz)/near<.015?near:Math.round(hz*10)/10;
   /* ignore tiny wobbles: every change redraws the whole pattern */
   if(!mo.hz||Math.abs(v-mo.hz)/mo.hz>.004)mo.hz=v;
 }
-/* Refreshes missed before this frame. A whole-millisecond clock can't show one missed frame at 360 Hz or more in a single
-   interval, so there the lateness is added up (rounding cancels out, a missed frame stays) and slowly forgotten. */
+/* Refreshes missed before this frame. On a whole-millisecond clock one interval proves nothing (a missed frame at 480 Hz is
+   4 ms, and so is a normal one that was rounded or jittered), but a missed frame leaves every later one late. So add up the
+   lateness, slowly forgetting it, and count a miss when its average over 8 frames is more than half a refresh and well above the timing noise.
+   Where noise hides single misses (heavy jitter at 480 Hz and up) it stays quiet rather than report drops that didn't happen. */
 function moMissed(dt){
   if(!mo.hz||mo.d.length<30)return 0;
   if(!mo.coarse)return dt>mo.per*1.5?Math.max(1,Math.round(dt/mo.per)-1):0;
-  mo.debt=Math.max(-mo.per,mo.debt*.98+dt-mo.per);
-  if(mo.debt<=Math.max(1.6,mo.per*.5))return 0;
-  const n=Math.max(1,Math.round(mo.debt/mo.per));mo.debt-=n*mo.per;return n;
+  mo.debt=Math.max(-mo.per,mo.debt*.97+dt-mo.per);
+  const l=mo.late;l.push(mo.debt);if(l.length>8)l.shift();
+  const avg=l.reduce((p,q)=>p+q,0)/8;
+  if(l.length<8||avg<=Math.max(mo.per*.6,mo.noise*2))return 0;
+  const n=Math.max(1,Math.round(avg/mo.per));mo.debt-=n*mo.per;mo.late=l.map(v=>v-n*mo.per);return n;
 }
 /* 16 even frames at a clearly different pace are a new refresh rate (window moved to another monitor, laptop unplugged),
    not missed frames: take back what they counted and measure again. */
@@ -1070,16 +1079,17 @@ function moRateChanged(dt,counted){
   if(!mo.hz||r.length<16)return false;
   const t=r.map(e=>e[0]),lo=Math.min(...t),hi=Math.max(...t),mean=t.reduce((p,q)=>p+q,0)/16;
   if(hi-lo>Math.max(mo.coarse?3.01:0,lo*.2)||Math.abs(mean/mo.per-1)<=.06+(mo.coarse?.25/mo.per:0))return false;
-  mo.drop=Math.max(0,mo.drop-r.reduce((p,e)=>p+e[1],0));mo.d=[];mo.recent=[];mo.debt=0;mo.was=1000/mean;mo.hz=0;return true;
+  mo.drop=Math.max(0,mo.drop-r.reduce((p,e)=>p+e[1],0));moClear();mo.was=1000/mean;mo.hz=0;return true;
 }
 function moTick(ts){
   mo.run=0;if(!P[cur].anim)return;
+  ts=Math.max(ts,mo.last); /* never let time run backwards, or the total would be wrong */
   const dt=mo.last?ts-mo.last:0;mo.last=ts;
   if(mo.n&&dt>=0&&dt<250){
     if(Math.abs(dt-Math.round(dt))>1e-6)mo.coarse=false;
     const miss=moMissed(dt),count=ts>mo.quiet?miss:0;mo.drop+=count;
     if(!moRateChanged(dt,count)){
-      mo.d.push(mo.coarse?dt-miss*mo.per:dt);if(mo.d.length>120)mo.d.shift();
+      mo.d.push(dt);mo.m.push(miss);if(mo.d.length>(mo.coarse?480:120)){mo.d.shift();mo.m.shift();}
       if(!mo.hz||!(mo.n&7))moMeasure(); /* once known, a check every 8th frame is plenty */
     }
   }else if(dt>=250)moClear();
@@ -1583,8 +1593,9 @@ function fitTxt(t){
   const b=t.getBoundingClientRect().bottom+.5;rows.forEach(e=>{if(e.offsetParent&&e.getBoundingClientRect().bottom>b)e.style.display='none';});
 }
 let raf=0;
-/* real screen size. Browsers give it in rounded CSS pixels, so at 150% a 2560 screen comes out as 2561: snap to a size screens really have */
-function screenPx(v){const d=window.devicePixelRatio||1,p=v*d,near=n=>Math.round(p/n)*n;if(d%1===0)return p;return [8,10,2].map(near).find(q=>Math.abs(q-p)<=d)||Math.round(p);}
+/* real screen size. Browsers give it in rounded CSS pixels, so at 150% a 2560 screen comes out as 2561: snap to a size screens really have.
+   Desktops round to the nearest CSS pixel; phones round up, so there the figure can only be too big */
+function screenPx(v){const d=window.devicePixelRatio||1,p=v*d,near=n=>Math.round(p/n)*n;if(d<=2&&d%1===0||/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent))return p;return [8,10,2].map(near).find(q=>q<=p+d/2+.01&&p-q<=d)||Math.round(p);}
 const hdrMq=/Windows/.test(navigator.userAgent)?matchMedia('(dynamic-range: high)'):null;
 /* Chrome and Edge don't adjust the screen size for browser zoom, so only state it when the page isn't zoomed */
 const unzoomed=()=>!window.outerWidth||Math.abs(outerWidth/innerWidth-1)<.04;
