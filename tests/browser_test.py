@@ -102,6 +102,14 @@ def behaviour(b):
     check(pg.evaluate("document.getElementById('fs').hidden"), "Space on the Exit button didn't exit fullscreen")
     check(pg.evaluate("location.hash") in ("", "#black"), "Space on the Exit button changed the pattern")
 
+    # light/dark button: a symbol, with its name for screen readers, that switches both ways
+    seen = []
+    for _ in range(3):
+        seen.append(pg.evaluate("(()=>{const t=document.getElementById('theme');return [t.getAttribute('aria-label'),!!t.querySelector('svg'),getComputedStyle(document.body).backgroundColor]})()"))
+        pg.click("#theme")
+    pg.click("#theme")
+    check(seen[0] == seen[2] and seen[0][0] != seen[1][0] and seen[0][2] != seen[1][2] and seen[0][1], f"light/dark button: {seen}")
+
     # option rows: Uniformity fields, White clipping window sizes, Motion background/speed/rows
     pg.evaluate("location.hash='white'")
     pg.wait_for_timeout(150)

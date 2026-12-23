@@ -1,6 +1,6 @@
 # Nitpixel
 
-**Display test patterns.** A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white level (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, dead pixels and burn-in, motion clarity, frame skipping, text sharpness, colour detail (4:4:4), and edges and overscan. Each test asks one question and shows sample pictures of a good result and common problems, each with its fix. The motion tests also measure your actual refresh rate and dropped frames.
+**Display test patterns.** A single-page set of test patterns for tuning any monitor, TV or laptop screen by eye: black level, white level (full screen or a 25% / 10% window for OLEDs), gamma, gradients, white balance, colour and saturation, dead pixels and burn-in, motion clarity, frame skipping, text sharpness, chroma 4:4:4, and edges and overscan. Each test asks one question and shows sample pictures of a good result and common problems, each with its fix. The motion tests also measure your actual refresh rate and dropped frames.
 
 The page is one self-contained HTML file. It never connects to the internet, so it works offline.
 
@@ -23,7 +23,7 @@ Some of the patterns in fullscreen:
 <td width="50%" align="center"><img src="docs/screenshots/text-sharpness.png" alt="Text from 9 to 24 pixels on white and black, above fine line patterns"><br>Text &amp; sharpness</td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/screenshots/chroma-444.png" alt="Coloured text on coloured backgrounds, above one-pixel colour line patterns"><br>Colour detail (4:4:4)</td>
+<td width="50%" align="center"><img src="docs/screenshots/chroma-444.png" alt="Coloured text on coloured backgrounds, above one-pixel colour line patterns"><br>Chroma 4:4:4</td>
 <td width="50%" align="center"><img src="docs/screenshots/edges-overscan.png" alt="Coloured outlines 1, 2, 3 and 5 percent in from the screen edge"><br>Edges &amp; overscan</td>
 </tr>
 </table>

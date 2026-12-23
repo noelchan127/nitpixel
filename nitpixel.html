@@ -32,7 +32,8 @@ h1,h2,h3{font-stretch:112%;letter-spacing:-.02em;line-height:1.05;margin:0}
 header h1{font-size:42px;font-size:clamp(32px,4.4vw,50px);font-weight:800;text-wrap:balance}
 header .ver{font-size:15px;font-weight:600;letter-spacing:0;color:var(--mute);margin-left:12px;white-space:nowrap;vertical-align:middle}
 header p{margin:6px 0 0;color:var(--mute)}
-.theme-btn{min-height:38px;padding:0 14px;font-size:14px;margin-top:4px}
+.theme-btn{width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+.theme-btn svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 .tool{padding-top:4px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
@@ -128,7 +129,7 @@ button:focus-visible,a:focus-visible,pre:focus-visible{outline:3px solid #3a8dff
 <header class="band" style="padding-top:24px;padding-bottom:12px"><div class="wrap">
 <div class="hd">
 <h1>Nitpixel<span class="ver" data-ver>v1.3.0</span></h1>
-<button type="button" class="btn theme-btn" id="theme">Dark mode</button>
+<button type="button" class="btn theme-btn" id="theme" aria-label="Dark mode" title="Dark mode"></button>
 </div>
 <p>Tune any screen by eye. Pick a test, go fullscreen, and compare what you see with the pictures. First time? <button type="button" class="lk" id="toprep">Set up your screen</button></p>
 </div></header>
@@ -1179,8 +1180,8 @@ const pChroma=(c,smear,flat)=>{
   const y=flat?0:102;box(c,g(30),0,y,PW,PH-y);
   [['#f00','#00f','#80007e'],['#0f0','#f0f','#808080']].forEach(([a,b,m],k)=>{const x=10+k*155,w=145,yy=y+10,h=PH-y-20;if(flat){box(c,m,x,yy,w,h);return;}for(let i=0;i<w;i+=5)box(c,i%10?a:b,x+i,yy,5,h);});};
 /* a screen (bezel) with the edge guides drawn at offset o: negative = picture cropped, positive = shrunk */
-const pEdge=(c,o,waves)=>{
-  box(c,g(105),0,0,PW,PH);box(c,'#000',10,10,PW-20,PH-20);c.save();c.beginPath();c.rect(10,10,PW-20,PH-20);c.clip();
+const pEdge=(c,o,waves,shift)=>{
+  box(c,g(105),0,0,PW,PH);box(c,'#000',10,10,PW-20,PH-20);c.save();c.beginPath();c.rect(10,10,PW-20,PH-20);c.clip();if(shift)c.translate(-shift,-shift);
   const fr=(i,f,w)=>{c.strokeStyle=f;c.lineWidth=w;c.strokeRect(10+o+i,10+o+i,PW-20-2*(o+i),PH-20-2*(o+i));};
   fr(1.5,'#fff',2.5);fr(7,'#fff',2.5);fr(16,'#f44',1.5);fr(23,'#4d4',1.5);fr(30,'#4af',1.5);
   if(waves)pMoire(c,115,45,90,90);else for(let x=0;x<48;x+=4)for(let y=0;y<48;y+=4)box(c,(x+y)%8?'#fff':'#000',136+x,66+y,4,4);
@@ -1216,7 +1217,7 @@ const PIC={
  textOk:c=>pText(c),textHalo:c=>pText(c,'halo'),textBlur:c=>pText(c,'blur'),textFringe:c=>pText(c,'fringe'),
  textWave:c=>{box(c,g(60),0,0,PW,PH);pMoire(c,10,12,144,156);pMoire(c,166,12,144,156);},
  chromaOk:c=>pChroma(c),chromaSmear:c=>pChroma(c,true),chromaFlat:c=>pChroma(c,false,true),
- edgeOk:c=>pEdge(c,0),edgeCrop:c=>pEdge(c,-15),edgeShrink:c=>pEdge(c,17),edgeWave:c=>pEdge(c,0,true)
+ edgeOk:c=>pEdge(c,0),edgeCrop:c=>pEdge(c,-15),edgeShrink:c=>pEdge(c,17),edgeWave:c=>pEdge(c,0,true),edgeShift:c=>pEdge(c,0,false,6)
 };
 
 const P=[
@@ -1423,7 +1424,7 @@ const P=[
   ['fine','Faint colour fringes','Common on OLEDs. Windows’ ClearType Text Tuner can reduce them.','textFringe']],
  more:['The right Sharpness setting is usually 0 or the middle value, depending on the brand.',
   'Fringes still bother you? Try a larger display scale in Windows.']},
-{id:'chroma',name:'Colour detail (4:4:4)',
+{id:'chroma',name:'Chroma 4:4:4',
  draw:(x,W,H,u)=>{
   x.fillStyle='#000';x.fillRect(0,0,W,H);
   const R=[['Red on blue','#f00','#00f'],['Blue on red','#00f','#f00'],['Green on magenta','#0f0','#f0f'],['Magenta on green','#f0f','#0f0'],['Yellow on blue','#ff0','#00f'],['Cyan on red','#0ff','#f00']];
@@ -1465,10 +1466,12 @@ const P=[
  },
  ask:'Can you see both white lines on all four sides?',how:'Go fullscreen and check right up to the frame of the screen.',
  pics:[['ok','Two thin lines all round','The coloured lines sit well inside.','edgeOk'],
-  ['bad','Lines are cut off','On a TV, set picture size to Just Scan, Screen Fit or Full Pixel.','edgeCrop'],
+  ['bad','Lines cut off all round','On a TV, set picture size to Just Scan, Screen Fit or Full Pixel.','edgeCrop'],
   ['bad','A black border','Set overscan or underscan to 0% in the graphics card settings, and use native resolution.','edgeShrink'],
-  ['bad','Waves in the centre square','The picture is being scaled. Set native resolution and turn off scaling in the monitor menu.','edgeWave']],
- more:['The coloured lines are 1%, 2%, 3% and 5% in from the edge, so you can see how much is cut off.',
+  ['bad','Waves in the centre square','The picture is being scaled. Set native resolution and turn off scaling in the monitor menu.','edgeWave'],
+  ['fine','A line missing on one or two sides','OLEDs shift the picture a few pixels now and then to prevent burn-in. This is called pixel shift.','edgeShift']],
+ more:['Not sure if it’s pixel shift? Turn it off in the monitor’s menu, check again, then turn it back on, because it protects the screen. It may be under OLED Care or Panel Care. If a coloured line is also cut off, it isn’t pixel shift.',
+  'The coloured lines are 1%, 2%, 3% and 5% in from the edge, so you can see how much is cut off.',
   'In the graphics settings, look for HDMI Scaling (AMD) or Adjust desktop size (NVIDIA).']}
 ];
 
@@ -1480,7 +1483,9 @@ document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=(e.tagName==='S
   const tb=document.getElementById('theme'),root=document.documentElement;
   const darkMq=matchMedia('(prefers-color-scheme: dark)');
   const curTheme=()=>root.dataset.theme||(darkMq.matches?'dark':'light');
-  const syncTheme=()=>{tb.textContent=curTheme()==='dark'?'Light mode':'Dark mode';};
+  /* the symbol shows what a click gives you: sun = light, moon = dark */
+  const SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',MOON='<path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z"/>';
+  const syncTheme=()=>{const dark=curTheme()==='dark',t=dark?'Light mode':'Dark mode';tb.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${dark?SUN:MOON}</svg>`;tb.title=t;tb.setAttribute('aria-label',t);};
   tb.addEventListener('click',()=>{root.dataset.theme=curTheme()==='dark'?'light':'dark';syncTheme();});
   try{darkMq.addEventListener('change',()=>{if(!root.dataset.theme)syncTheme();});}catch(e){}
   syncTheme();

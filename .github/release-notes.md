@@ -5,7 +5,9 @@
 - **Far fewer words:** each test now asks one question, such as "Can you see the dark patches?". Extra tips are behind **More help**
 - **Help in fullscreen:** press **H** (or the Help button) to see the same pictures over the pattern while you use the monitor's menu
 - **Picture buttons** for choosing a test, and a shorter setup checklist with a link to it at the top
-- **Plainer names:** White clipping is now White level, Uniformity & burn-in is Dead pixels & burn-in, and Chroma 4:4:4 is Colour detail (4:4:4). Old links still work
+- **Plainer names:** White clipping is now White level, and Uniformity & burn-in is Dead pixels & burn-in. Old links still work
+- **Edges & overscan** explains pixel shift, which can hide an edge line on an OLED and is normal
+- The light/dark mode button is now a sun or moon symbol
 - The line under the preview warns you if Windows HDR is on or the page is zoomed in by pinching
 - The Fullscreen button stays directly under the preview, and keyboard hints are hidden on touchscreens
 
